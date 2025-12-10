@@ -1,5 +1,6 @@
 <?php
 require_once('connection.php');
+session_start();
 
 function getTodoList()
 {
@@ -13,6 +14,8 @@ function getSelectedTodo($id)
 
 function savePostedData($post)
 {
+  checkToken($post['token']);
+  validate($post);
   $path = getRefererPath();
   switch ($path) {
     case '/new.php':
@@ -33,4 +36,44 @@ function getRefererPath()
 {
   $urlArray = parse_url($_SERVER['HTTP_REFERER']);
   return $urlArray['path'];
+}
+
+// エスケープ処理
+function e($text)
+{
+  return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+}
+
+// SESSIONにトークンを格納
+function setToken()
+{
+  $_SESSION['token'] = bin2hex(openssl_random_pseudo_bytes(16));
+}
+
+// SESSIONに格納されたtokenのチェックを行い、SESSIONにエラー分を格納
+function checkToken($token)
+{
+  if (empty($_SESSION['token']) || ($_SESSION['token'] !== $token)) {
+    $_SESSION['err'] = '不正な操作です';
+    redirectToPostedPage();
+  }
+}
+
+function unsetError()
+{
+  $_SESSION['err'] = '';
+}
+
+function redirectToPostedPage()
+{
+  header('Location: ' . $_SERVER['HTTP_REFERER']);
+  exit();
+}
+
+function validate($post)
+{
+  if (isset($post['content']) && $post['content'] === '') {
+    $_SESSION['err'] = '入力がありません';
+    redirectToPostedPage();
+  }
 }
